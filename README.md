@@ -1,96 +1,88 @@
-# AI Modules Integration Contract (Members 3 & 4)
+# IntelliServe AI
 
-This directory holds the real ML/NLP/RAG implementations that will replace the stubbed predictors currently inside `backend/app/routers/ai_routes.py`.
+AI-powered customer service and business intelligence platform.
 
-Each module exposes a clean Python function signature so the FastAPI backend can swap in real models with minimal changes.
+## Team Structure & Monorepo Layout
 
-## Module Structure & Expected Signatures
-
-### 1. `query_classifier/`
-Classify an incoming customer support query into a category and suggest a reply.
-
-```python
-# ai_modules/query_classifier/predictor.py
-def classify_query(query_text: str) -> dict:
-    """
-    Returns:
-        {
-            "category": str,            # e.g., "Billing", "Technical", "Account", "Refund", "General"
-            "confidence": float,        # 0.0 to 1.0
-            "suggested_response": str,  # draft response for the support agent
-        }
-    """
+```text
+IntelliServe/
+├── backend/       # Member 2: FastAPI + SQLAlchemy + PostgreSQL/SQLite REST API
+├── frontend/      # Member 1: React (Vite) + Tailwind CSS + Recharts dashboard
+└── ai_modules/    # Members 3 & 4: ML models, NLP pipelines, and RAG chatbot
+    ├── query_classifier/
+    ├── sentiment_analysis/
+    ├── fraud_detection/
+    └── document_processing/
 ```
 
-### 2. `sentiment_analysis/`
-Predict sentiment polarity and confidence score for customer feedback.
+## Quick Start (Backend)
 
-```python
-# ai_modules/sentiment_analysis/predictor.py
-def analyze_sentiment(feedback_text: str) -> dict:
-    """
-    Returns:
-        {
-            "sentiment": str,    # "positive" | "neutral" | "negative"
-            "confidence": float, # 0.0 to 1.0
-        }
-    """
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+
+# Seed sample data (creates tables & populates dashboard records)
+python -m app.seed
+
+# Run development server
+uvicorn app.main:app --reload --port 8000
 ```
 
-### 3. `fraud_detection/`
-Score a financial transaction for fraud risk.
+API documentation is available at:
+- Swagger UI: `http://localhost:8000/docs`
+- ReDoc: `http://localhost:8000/redoc`
+- Health Check: `http://localhost:8000/api/health`
 
-```python
-# ai_modules/fraud_detection/predictor.py
-def detect_fraud(
-    transaction_id: str,
-    amount: float,
-    account_age_days: int,
-    location_change: bool,
-) -> dict:
-    """
-    Returns:
-        {
-            "risk_score": float,  # 0.0 (safe) to 1.0 (high risk)
-            "status": str,        # "approved" | "flagged" | "suspicious"
-            "reason": str,        # human-readable explanation of the score
-        }
-    """
+## Quick Start (Frontend)
+
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
 
-### 4. `document_processing/`
-Extract text and structured fields (e.g., invoice number, total amount) from an uploaded document.
+Open `http://localhost:5173` in your browser and sign in with the seeded admin credentials below (or click **Use Demo** on the login page).
 
-```python
-# ai_modules/document_processing/extractor.py
-def process_document(file_path: str, filename: str) -> dict:
-    """
-    Returns:
-        {
-            "document_type": str,          # e.g., "invoice", "receipt", "contract", "report"
-            "extracted_text": str,         # OCR / parsed text content
-            "invoice_number": str | None,  # extracted invoice ID if present
-            "amount": float | None,        # extracted total amount if present
-            "processing_status": str,      # "processed" | "failed" | "pending"
-        }
-    """
-```
+## Default Seeded Admin Account
 
-### 5. RAG Chatbot (Member 4)
-Used by `POST /api/chat`.
+- **Email:** `admin@intelliserve.ai`
+- **Password:** `Admin@123`
 
-```python
-def generate_chat_response(session_id: str, message: str) -> dict:
-    """
-    Returns:
-        {
-            "reply": str,      # assistant message
-            "intent": str,     # e.g., "billing", "order_status", "technical_support", "escalation"
-            "escalated": bool, # True if handoff to human agent is recommended
-        }
-    """
-```
+> Change credentials and `JWT_SECRET_KEY` before deploying to production.
 
-## Notes
-- Trained model binaries (`*.pkl`, `*.joblib`, `*.pt`, etc.) are git-ignored at the repository root.
-- Keep heavy model loading cached at module level (singleton/lazy init) rather than reloading per request.
+## Switching from SQLite to PostgreSQL
+
+1. Create a PostgreSQL database named `intelliserve`.
+2. In `backend/.env`, comment out the SQLite URL and uncomment:
+   ```env
+   DATABASE_URL=postgresql://postgres:password@localhost:5432/intelliserve
+   ```
+3. Re-run `python -m app.seed` and start `uvicorn`.
+
+## API Endpoints
+
+| Area | Method | Path | Description |
+| --- | --- | --- | --- |
+| Health | `GET` | `/api/health` | Service status check |
+| Auth | `POST` | `/api/auth/register` | Register a new user |
+| Auth | `POST` | `/api/auth/login` | Login and obtain JWT token |
+| Auth | `GET` | `/api/auth/me` | Get authenticated user profile |
+| AI (Stub) | `POST` | `/api/chat` | Customer support chat (saves history) |
+| AI (Stub) | `POST` | `/api/classify-query` | Classify customer query |
+| AI (Stub) | `POST` | `/api/sentiment` | Analyze customer feedback sentiment |
+| AI (Stub) | `POST` | `/api/fraud-detection` | Score transaction fraud risk |
+| AI (Stub) | `POST` | `/api/documents/upload` | Upload and parse invoice/document |
+| Data | `GET` | `/api/queries` | List classified customer queries |
+| Data | `GET` | `/api/feedback` | List feedback entries |
+| Data | `GET` | `/api/transactions` | List scored transactions |
+| Data | `GET` | `/api/documents` | List processed documents |
+| Data | `GET` | `/api/chat/{session_id}` | List messages for a chat session |
+| Analytics | `GET` | `/api/analytics/overview` | Aggregated DB metrics & breakdowns |
+| Analytics | `GET` | `/api/insights` | Rule-based business recommendations |
+
+## Plugging In Real AI Models
+
+See [`ai_modules/README.md`](./ai_modules/README.md) for the exact Python function signatures expected by `backend/app/routers/ai_routes.py`.
